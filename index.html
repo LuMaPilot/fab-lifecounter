@@ -73,16 +73,16 @@
 
 <dialog id="dlgSetup">
   <h2>Farben</h2>
-  <label class="pname" data-p="0">Spieler 1</label><div class="swatches" data-p="0"></div>
-  <label class="pname" data-p="1">Spieler 2</label><div class="swatches" data-p="1"></div>
+  <label class="pname" data-p="0">Spieler:in 1</label><div class="swatches" data-p="0"></div>
+  <label class="pname" data-p="1">Spieler:in 2</label><div class="swatches" data-p="1"></div>
   <hr>
   <h2>Startleben</h2>
   <div class="row">
     <button data-life="20">20</button>
     <button data-life="40">40</button>
   </div>
-  <label for="inLife1" class="pname" data-p="0">Spieler 1</label><input id="inLife1" type="number" inputmode="numeric" min="1">
-  <label for="inLife2" class="pname" data-p="1">Spieler 2</label><input id="inLife2" type="number" inputmode="numeric" min="1">
+  <label for="inLife1" class="pname" data-p="0">Spieler:in 1</label><input id="inLife1" type="number" inputmode="numeric" min="1">
+  <label for="inLife2" class="pname" data-p="1">Spieler:in 2</label><input id="inLife2" type="number" inputmode="numeric" min="1">
   <div class="row">
     <button value="cancel" onclick="dlgSetup.close()">Schließen</button>
     <button class="primary" id="btnStart">Neues Spiel</button>
@@ -101,9 +101,12 @@ const COLORS = {
   Rosa: '#f5b3b3', Pfirsich: '#f8cba1', Vanille: '#f5e69c', Mint: '#b5e6ba',
   Türkis: '#a3dcd8', Himmelblau: '#abc9f0', Lavendel: '#cbbaee', Flieder: '#ecb5de',
 };
-const defaults = { names: ['Spieler 1', 'Spieler 2'], start: [40, 40], life: [40, 40], log: [], colors: ['Rosa', 'Himmelblau'] };
+const defaults = { names: ['Spieler:in 1', 'Spieler:in 2'], start: [40, 40], life: [40, 40], log: [], colors: ['Rosa', 'Himmelblau'] };
 let state;
 try { state = { ...defaults, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { state = structuredClone(defaults); }
+
+// Alte Standardnamen auf die neue Schreibweise umstellen (eigene Namen bleiben)
+state.names = state.names.map((n, i) => n === `Spieler ${i + 1}` ? defaults.names[i] : n);
 
 const els = [...document.querySelectorAll('.player')];
 const pending = [0, 0];      // aufsummierte Änderung, wird nach kurzer Pause in den Verlauf geschrieben

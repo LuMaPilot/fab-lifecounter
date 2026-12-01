@@ -1,6 +1,6 @@
 // Bei jeder Änderung an der App die Versionsnummer erhöhen,
 // damit Handys die neue Version laden.
-const CACHE = 'fab-life-v1';
+const CACHE = 'fab-life-v2';
 const FILES = ['./', 'index.html', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
