@@ -175,7 +175,7 @@ els.forEach((el, i) => {
     btn.addEventListener('contextmenu', e => e.preventDefault()); // kein Kontextmenü bei langem Drücken
   });
   el.querySelector('.name').addEventListener('click', () => {
-    const n = prompt('Name / Held:in:', state.names[i]);
+    const n = prompt('Held:in / Name:', state.names[i]);
     if (n && n.trim()) { state.names[i] = n.trim(); save(); render(); }
   });
 });
