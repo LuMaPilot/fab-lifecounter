@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#111">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="FaB Life">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>FaB Life Counter</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  html, body { height: 100%; background: #111; color: #f4f1ea; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; overflow: hidden; touch-action: manipulation; }
+  #app { display: flex; flex-direction: column; height: 100dvh; }
+
+  .player { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; color: #2a2522; transition: background-color .2s; }
+  .player.p1 { transform: rotate(180deg); }
+  .player.dead { filter: grayscale(.8) brightness(.6); }
+
+  .tap { position: absolute; top: 0; bottom: 0; width: 50%; display: flex; align-items: center; font-size: 3rem; font-weight: 300; opacity: .35; cursor: pointer; }
+  .tap:active { background: rgba(0,0,0,.06); }
+
+  .swatches { display: flex; gap: .4rem; flex-wrap: wrap; margin-bottom: .8rem; }
+  .swatch { flex: none !important; width: 1.9rem; height: 1.9rem; padding: 0 !important; border-radius: 50% !important; border: 2px solid transparent !important; }
+  .swatch.selected { border-color: #f4f1ea !important; box-shadow: 0 0 0 2px #1b1b1b inset; }
+  dialog hr { border: none; border-top: 1px solid #333; margin: .4rem 0 1rem; }
+  .tap.minus { left: 0; justify-content: flex-start; padding-left: 8%; }
+  .tap.plus { right: 0; justify-content: flex-end; padding-right: 8%; }
+
+  .center { pointer-events: none; text-align: center; z-index: 1; }
+  .name { font-size: 1rem; letter-spacing: .15em; text-transform: uppercase; opacity: .7; pointer-events: auto; cursor: pointer; }
+  .life { font-size: clamp(5rem, 22vmin, 12rem); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+  .delta { height: 1.6rem; font-size: 1.3rem; font-weight: 600; opacity: 0; transition: opacity .2s; }
+  .delta.show { opacity: .9; }
+
+  .bar { display: flex; justify-content: center; align-items: center; gap: .5rem; padding: .4rem; background: #000; }
+  .bar button { background: #222; color: #f4f1ea; border: 1px solid #333; border-radius: 8px; padding: .45rem .8rem; font-size: .9rem; cursor: pointer; }
+  .bar button:active { background: #333; }
+
+  dialog { margin: auto; background: #1b1b1b; color: #f4f1ea; border: 1px solid #333; border-radius: 12px; padding: 1.2rem; width: min(92vw, 360px); }
+  dialog::backdrop { background: rgba(0,0,0,.7); }
+  dialog h2 { font-size: 1.1rem; margin-bottom: .8rem; }
+  dialog .row { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: .8rem; }
+  dialog button { flex: 1; background: #2a2a2a; color: inherit; border: 1px solid #3a3a3a; border-radius: 8px; padding: .6rem; font-size: 1rem; cursor: pointer; }
+  dialog button.primary { background: #b8860b; border-color: #b8860b; color: #111; font-weight: 600; }
+  dialog input { width: 100%; background: #111; color: inherit; border: 1px solid #3a3a3a; border-radius: 8px; padding: .6rem; font-size: 1rem; margin-bottom: .8rem; user-select: text; }
+  dialog label { display: block; font-size: .8rem; opacity: .7; margin-bottom: .3rem; }
+  #log { max-height: 50vh; overflow-y: auto; font-size: .9rem; margin-bottom: .8rem; font-variant-numeric: tabular-nums; }
+  #log div { padding: .25rem 0; border-bottom: 1px solid #2a2a2a; }
+</style>
+</head>
+<body>
+<div id="app">
+  <section class="player p1" data-p="0">
+    <div class="tap minus">−</div><div class="tap plus">+</div>
+    <div class="center"><div class="name"></div><div class="life"></div><div class="delta"></div></div>
+  </section>
+
+  <nav class="bar">
+    <button id="btnReset">↺ Neu</button>
+    <button id="btnSetup">⚙ Einstellungen</button>
+    <button id="btnLog">☰ Verlauf</button>
+  </nav>
+
+  <section class="player p2" data-p="1">
+    <div class="tap minus">−</div><div class="tap plus">+</div>
+    <div class="center"><div class="name"></div><div class="life"></div><div class="delta"></div></div>
+  </section>
+</div>
+
+<dialog id="dlgSetup">
+  <h2>Farben</h2>
+  <label class="pname" data-p="0">Spieler 1</label><div class="swatches" data-p="0"></div>
+  <label class="pname" data-p="1">Spieler 2</label><div class="swatches" data-p="1"></div>
+  <hr>
+  <h2>Startleben</h2>
+  <div class="row">
+    <button data-life="20">20</button>
+    <button data-life="40">40</button>
+  </div>
+  <label for="inLife1" class="pname" data-p="0">Spieler 1</label><input id="inLife1" type="number" inputmode="numeric" min="1">
+  <label for="inLife2" class="pname" data-p="1">Spieler 2</label><input id="inLife2" type="number" inputmode="numeric" min="1">
+  <div class="row">
+    <button value="cancel" onclick="dlgSetup.close()">Schließen</button>
+    <button class="primary" id="btnStart">Neues Spiel</button>
+  </div>
+</dialog>
+
+<dialog id="dlgLog">
+  <h2>Verlauf</h2>
+  <div id="log"></div>
+  <div class="row"><button onclick="dlgLog.close()">Schließen</button></div>
+</dialog>
+
+<script>
+const KEY = 'fab-lifecounter';
+const COLORS = {
+  Rosa: '#f5b3b3', Pfirsich: '#f8cba1', Vanille: '#f5e69c', Mint: '#b5e6ba',
+  Türkis: '#a3dcd8', Himmelblau: '#abc9f0', Lavendel: '#cbbaee', Flieder: '#ecb5de',
+};
+const defaults = { names: ['Spieler 1', 'Spieler 2'], start: [40, 40], life: [40, 40], log: [], colors: ['Rosa', 'Himmelblau'] };
+let state;
+try { state = { ...defaults, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { state = structuredClone(defaults); }
+
+const els = [...document.querySelectorAll('.player')];
+const pending = [0, 0];      // aufsummierte Änderung, wird nach kurzer Pause in den Verlauf geschrieben
+const timers = [null, null];
+
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} }
+
+function render() {
+  els.forEach((el, i) => {
+    if (!COLORS[state.colors[i]]) state.colors[i] = defaults.colors[i]; // alte/ungültige Werte
+    el.style.backgroundColor = COLORS[state.colors[i]];
+    el.querySelector('.name').textContent = state.names[i];
+    el.querySelector('.life').textContent = state.life[i];
+    el.classList.toggle('dead', state.life[i] <= 0);
+    const d = el.querySelector('.delta');
+    d.textContent = pending[i] ? (pending[i] > 0 ? '+' : '') + pending[i] : '';
+    d.classList.toggle('show', pending[i] !== 0);
+  });
+}
+
+function change(i, amount) {
+  state.life[i] += amount;
+  pending[i] += amount;
+  clearTimeout(timers[i]);
+  timers[i] = setTimeout(() => commit(i), 1500);
+  save(); render();
+  if (navigator.vibrate) navigator.vibrate(10);
+}
+
+function commit(i) {
+  if (!pending[i]) return;
+  const t = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  state.log.push(`${t}  ${state.names[i]}: ${pending[i] > 0 ? '+' : ''}${pending[i]} → ${state.life[i]}`);
+  pending[i] = 0;
+  save(); render();
+}
+
+// Tippen = ±1, Gedrückt halten = wiederholt ±1 (beschleunigt)
+els.forEach((el, i) => {
+  el.querySelectorAll('.tap').forEach(btn => {
+    const dir = btn.classList.contains('plus') ? 1 : -1;
+    let hold, repeat;
+    const stop = () => { clearTimeout(hold); clearInterval(repeat); };
+    btn.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      change(i, dir);
+      hold = setTimeout(() => { repeat = setInterval(() => change(i, dir), 120); }, 450);
+    });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => btn.addEventListener(ev, stop));
+  });
+  el.querySelector('.name').addEventListener('click', () => {
+    const n = prompt('Name / Held:', state.names[i]);
+    if (n && n.trim()) { state.names[i] = n.trim(); save(); render(); }
+  });
+});
+
+function newGame(l1, l2) {
+  [0, 1].forEach(i => { clearTimeout(timers[i]); pending[i] = 0; });
+  state.start = [l1, l2];
+  state.life = [l1, l2];
+  state.log = [`— Neues Spiel: ${l1} / ${l2} —`];
+  save(); render();
+}
+
+btnReset.onclick = () => { if (confirm('Neues Spiel mit gleichem Startleben?')) newGame(...state.start); };
+// Farbauswahl: wirkt sofort, ohne neues Spiel
+document.querySelectorAll('.swatches').forEach(box => {
+  const i = +box.dataset.p;
+  Object.entries(COLORS).forEach(([name, hex]) => {
+    const b = document.createElement('button');
+    b.className = 'swatch';
+    b.title = name;
+    b.setAttribute('aria-label', name);
+    b.style.background = hex;
+    b.dataset.color = name;
+    b.onclick = () => { state.colors[i] = name; save(); render(); markSwatches(); };
+    box.appendChild(b);
+  });
+});
+function markSwatches() {
+  document.querySelectorAll('.swatches').forEach(box => {
+    box.querySelectorAll('.swatch').forEach(b => b.classList.toggle('selected', b.dataset.color === state.colors[+box.dataset.p]));
+  });
+}
+
+btnSetup.onclick = () => {
+  markSwatches();
+  document.querySelectorAll('.pname').forEach(l => l.textContent = state.names[+l.dataset.p]); inLife1.value = state.start[0]; inLife2.value = state.start[1]; dlgSetup.showModal(); };
+dlgSetup.querySelectorAll('[data-life]').forEach(b => b.onclick = () => { inLife1.value = inLife2.value = b.dataset.life; });
+btnStart.onclick = () => {
+  const a = parseInt(inLife1.value, 10), b = parseInt(inLife2.value, 10);
+  if (a > 0 && b > 0) { newGame(a, b); dlgSetup.close(); }
+};
+btnLog.onclick = () => {
+  [0, 1].forEach(commit);
+  log.innerHTML = '';
+  [...state.log].reverse().forEach(line => { const d = document.createElement('div'); d.textContent = line; log.appendChild(d); });
+  dlgLog.showModal();
+};
+
+// Bildschirm anlassen, solange die App offen ist
+async function keepAwake() { try { await navigator.wakeLock?.request('screen'); } catch {} }
+keepAwake();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });
+
+// Offline-Unterstützung (funktioniert nur über http(s), nicht per file://)
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('sw.js');
+}
+
+render();
+</script>
+</body>
+</html>
